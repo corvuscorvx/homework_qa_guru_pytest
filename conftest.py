@@ -1,59 +1,59 @@
 import pytest
 from selenium import webdriver
-from page_github import GitHubPage
+
+DESKTOP_SIZES = [(1280, 720), (1920, 1080), (2560, 1440)]
+MOBILE_SIZES = [(402, 874), (360, 780), (394, 875)]
+ALL_SIZES = DESKTOP_SIZES + MOBILE_SIZES
+DESKTOP_MIN_WIDTH = 1012
+
+DESKTOP_PARAMS = [
+    pytest.param((1280, 720), id="Wisecoco"),
+    pytest.param((1920, 1080), id="Acer"),
+    pytest.param((2560, 1440), id="LG"),
+    pytest.param((402, 874), marks=pytest.mark.skip(reason="Мобильное разрешение не подходит для desktop"),
+                 id="iPhone 16 Pro"),
+    pytest.param((360, 780), marks=pytest.mark.skip(reason="Мобильное разрешение не подходит для desktop"),
+                 id="Samsung Galaxy S25"),
+    pytest.param((394, 875), marks=pytest.mark.skip(reason="Мобильное разрешение не подходит для desktop"),
+                 id="Xiaomi")
+]
+MOBILE_PARAMS = [
+    pytest.param((1280, 720), marks=pytest.mark.skip(reason="Десктопное разрешение не подходит для mobile"),
+                 id="Wisecoco"),
+    pytest.param((1920, 1080), marks=pytest.mark.skip(reason="Десктопное разрешение не подходит для mobile"),
+                 id="Acer"),
+    pytest.param((2560, 1440), marks=pytest.mark.skip(reason="Десктопное разрешение не подходит для mobile"),
+                 id="LG"),
+    pytest.param((402, 874), id="iPhone 16 Pro"),
+    pytest.param((360, 780), id="Samsung Galaxy S25"),
+    pytest.param((394, 875), id="Xiaomi")
+]
 
 
-def start_browser(width: int, height: int):
+def create_driver(width: int, height: int):
     driver = webdriver.Chrome()
     driver.set_window_size(width, height)
     driver.implicitly_wait(5)
     return driver
 
 
-@pytest.fixture(scope="function", params=["iphone", "android", "desktop", "laptop"])
-def window_size(request):
-    device = request.param
-    if device == "iphone":
-        return 430, 932
-    if device == "android":
-        return 412, 915
-    if device == "desktop":
-        return 1920, 1080
-    if device == "laptop":
-        return 1440, 900
-    else:
-        raise ValueError(f"Ошибка! Передайте правильный параметр, '{device}' не поддерживается")
-
-
 @pytest.fixture(scope="function")
-def desktop_window(window_size):
-    width, height = window_size
+def desktop_driver(request):
+    width, height = request.param
 
-    if width < 1000:
-        pytest.skip(f"Разрешение {width} на {height} не подходит для Web")
-    return width, height
-
-
-@pytest.fixture(scope="function")
-def mobile_window(window_size):
-    width, height = window_size
-
-    if width >= 1000:
-        pytest.skip(f"Разрешение {width} на {height} не подходит для Mobile")
-    return width, height
-
-
-@pytest.fixture(scope="function")
-def github_desktop_page(desktop_window):
-    width, height = desktop_window
-    driver = start_browser(width, height)
-    yield GitHubPage(driver)
+    if width < DESKTOP_MIN_WIDTH:
+        pytest.skip(f"Разрешение {width} на {height} не подходит для Desktop")
+    driver = create_driver(width, height)
+    yield driver
     driver.quit()
 
 
 @pytest.fixture(scope="function")
-def github_mobile_page(mobile_window):
-    width, height = mobile_window
-    driver = start_browser(width, height)
-    yield GitHubPage(driver)
+def mobile_driver(request):
+    width, height = request.param
+
+    if width >= DESKTOP_MIN_WIDTH:
+        pytest.skip(f"Разрешение {width} на {height} не подходит для Mobile")
+    driver = create_driver(width, height)
+    yield driver
     driver.quit()
